@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Input } from "../components/ui/input";
 import { LoginInputState, userLoginSchema } from "../Schema/userSchema";
 import { useUserStore } from "../store/useUserStore";
+import loginBg from "../assets/background image login.jpg";
 
 const Login = () => {
   const [input, setInput] = useState<LoginInputState>({ email: "", password: "" });
@@ -43,12 +44,16 @@ const Login = () => {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      className="flex items-center justify-center min-h-screen px-4"
+      className="relative flex items-center justify-center min-h-screen px-4 bg-cover bg-center"
+      style={{ backgroundImage: `url(${loginBg})` }}
     >
-      <div className="w-full max-w-md">
+      {/* Optional overlay to make form readable */}
+      <div className="absolute inset-0 bg-black/50"></div>
+
+      <div className="relative w-full max-w-md">
         <motion.form
           onSubmit={loginSubmitHandler}
-          className="md:p-8 w-full rounded-lg md:border border-gray-200"
+          className="md:p-8 w-full rounded-lg md:border border-gray-200 bg-white/30 backdrop-blur-md"
         >
           <motion.div
             initial={{ opacity: 0, y: -10 }}

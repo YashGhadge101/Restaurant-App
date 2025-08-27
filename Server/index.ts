@@ -18,12 +18,12 @@ import { stripeWebhook } from "./Controller/order.controller";
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 8000; // Updated to ensure consistency in port numbers
 const DIRNAME = path.resolve();
 
 // ⚠️ Stripe Webhook should be before express.json()
 app.post(
-  "/api/v1/order/webhook",
+  "/api/v1/order/webhook", // Ensure correct endpoint for webhook
   express.raw({ type: "application/json" }),
   stripeWebhook
 );
@@ -38,7 +38,7 @@ app.use(morgan("dev"));
 
 // CORS Configuration
 const corsOptions = {
-  origin: ["http://localhost:5173", "http://localhost:3000"],
+  origin: ["http://localhost:5173", "http://localhost:3000"], // Update based on client-side URL
   credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
@@ -46,9 +46,9 @@ const corsOptions = {
 app.use(cors(corsOptions));
 
 // Routes
-app.use("/api/v1/user", userRoute);
-app.use("/api/v1/restaurant", restaurantRoute);
-app.use("/api/v1/menu", menuRoute);
+app.use("/api/v1/user", userRoute); // User route for authentication
+app.use("/api/v1/restaurant", restaurantRoute); // Restaurant-related routes
+app.use("/api/v1/menu", menuRoute); // Menu-related routes
 app.use("/api/v1/order", orderRoute); // All order routes EXCEPT webhook
 
 // Global Error Handler
@@ -59,6 +59,6 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
 
 // Start Server
 app.listen(PORT, () => {
-  connectDB();
+  connectDB(); // Make sure DB is connected
   console.log(`🚀 Server running on http://localhost:${PORT}`);
 });

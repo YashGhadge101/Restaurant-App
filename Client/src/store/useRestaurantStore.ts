@@ -188,20 +188,20 @@ export const useRestaurantStore = create<RestaurantState>()(
         set({ loading: true });
         try {
           const url = `${API_END_POINT}/${orderId}/status`;
-          
-          // Get auth token properly (adjust based on your storage)
-          const authToken = localStorage.getItem('authToken') || ''; // or from cookies/state
-          
+      
+          // ✅ Get auth token (adjust as needed)
+          const authToken = localStorage.getItem("authToken") || "";
+      
           const config = {
             headers: {
-              'Authorization': `Bearer ${authToken}`,
-              'Content-Type': 'application/json'
-            }
+              Authorization: `Bearer ${authToken}`,
+              "Content-Type": "application/json",
+            },
           };
-          
+      
           await axios.put(url, { status }, config);
       
-          // Optimistic update
+          // ✅ Optimistic UI update
           set((state) => ({
             restaurantOrders: state.restaurantOrders.map((order) =>
               order._id === orderId ? { ...order, status } : order
@@ -209,21 +209,20 @@ export const useRestaurantStore = create<RestaurantState>()(
           }));
       
           toast.success(`Order status updated to ${status}`);
-          
         } catch (error: any) {
-          console.error('Update error:', error);
-          
-          // Revert optimistic update
+          console.error("Update error:", error);
+      
+          // ❌ Revert optimistic update if needed (this line just preserves existing status)
           set((state) => ({
             restaurantOrders: state.restaurantOrders.map((order) =>
               order._id === orderId ? { ...order, status: order.status } : order
             ),
           }));
-          
+      
           toast.error(
-            error.response?.data?.message || 
-            error.message || 
-            "Failed to update order status."
+            error.response?.data?.message ||
+              error.message ||
+              "Failed to update order status."
           );
         } finally {
           set({ loading: false });

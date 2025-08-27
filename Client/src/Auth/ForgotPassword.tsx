@@ -38,20 +38,23 @@ const ForgotPassword = () => {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      className="flex items-center justify-center min-h-screen w-full"
+      className="flex items-center justify-center min-h-screen w-full bg-background"
     >
       <motion.form
         onSubmit={handleSubmit}
-        className="flex flex-col gap-5 md:p-8 w-full max-w-md rounded-lg mx-4 border border-gray-200 shadow-lg"
+        className="flex flex-col gap-5 md:p-8 w-full max-w-md rounded-lg mx-4 border border-border bg-card shadow-lg"
       >
+        {/* Title */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
           className="text-center"
         >
-          <h1 className="font-extrabold text-2xl mb-2">Forgot Password</h1>
-          <p className="text-sm text-gray-600">Enter your email address to reset your password</p>
+          <h1 className="font-extrabold text-2xl text-foreground mb-2">Forgot Password</h1>
+          <p className="text-sm text-muted-foreground">
+            Enter your email address to reset your password
+          </p>
         </motion.div>
 
         {/* Email Input */}
@@ -66,10 +69,10 @@ const ForgotPassword = () => {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Enter your email"
-            className="pl-10 focus-visible:ring-1"
+            className="pl-10 focus-visible:ring-1 focus-visible:ring-primary"
             required
           />
-          <Mail className="absolute inset-y-2 left-2 text-gray-600 pointer-events-none" />
+          <Mail className="absolute inset-y-2 left-2 text-muted-foreground pointer-events-none" />
         </motion.div>
 
         {/* Error and Success Messages */}
@@ -78,7 +81,7 @@ const ForgotPassword = () => {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
-            className="text-sm text-red-600"
+            className="text-sm text-destructive"
           >
             {error}
           </motion.p>
@@ -94,13 +97,13 @@ const ForgotPassword = () => {
           </motion.p>
         )}
 
-        {/* Send Reset Link Button with Framer Motion Animation */}
+        {/* Send Reset Link Button */}
         <motion.button
           type="submit"
           disabled={loading}
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
-          className="w-full bg-orange hover:bg-hoverOrange transition-all duration-300 ease-in-out rounded-lg p-2 flex items-center justify-center"
+          className="w-full bg-primary hover:bg-accent transition-all duration-300 ease-in-out rounded-lg p-2 flex items-center justify-center text-white"
         >
           {loading ? (
             <>
@@ -111,12 +114,13 @@ const ForgotPassword = () => {
           )}
         </motion.button>
 
-        <span className="text-center">
+        {/* Back to Login */}
+        <div className="text-center text-sm font-medium text-foreground">
           Back to{" "}
-          <Link to="/login" className="text-blue-500">
+          <Link to="/login" className="text-primary hover:underline">
             Login
           </Link>
-        </span>
+        </div>
       </motion.form>
     </motion.div>
   );

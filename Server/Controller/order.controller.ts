@@ -150,9 +150,7 @@ export const updateOrderStatus = async (req: Request, res: Response): Promise<vo
       "delivered",
     ];
 
-    const lowerStatus = status.toLowerCase();
-    
-    if (!validStatuses.includes(lowerStatus)) {
+    if (!validStatuses.includes(status.toLowerCase())) {
       res.status(400).json({
         success: false,
         message: "Invalid order status",
@@ -160,12 +158,7 @@ export const updateOrderStatus = async (req: Request, res: Response): Promise<vo
       return;
     }
 
-    const order = await Order.findByIdAndUpdate(
-      orderId,
-      { status: lowerStatus },
-      { new: true }
-    );
-
+    const order = await Order.findById(orderId);
     if (!order) {
       res.status(404).json({
         success: false,
@@ -174,17 +167,17 @@ export const updateOrderStatus = async (req: Request, res: Response): Promise<vo
       return;
     }
 
+    order.status = status.toLowerCase();
+    await order.save();
+
     res.status(200).json({
       success: true,
-      data: order,
+      order,
       message: "Order status updated successfully",
     });
   } catch (error) {
-    console.error("Update order status error:", error);
-    res.status(500).json({ 
-      success: false,
-      message: "Internal server error" 
-    });
+    console.error("❌ Error updating order status:", error);
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 

@@ -12,12 +12,29 @@ import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 
+type OrderStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'preparing'
+  | 'outfordelivery'
+  | 'delivered';
+
 const Orders = () => {
   const { restaurantOrders, getRestaurantOrders, updateOrderStatus, loading } =
     useRestaurantStore();
 
   const handleStatusChange = async (id: string, status: string) => {
-    await updateOrderStatus(id, status);
+    const validStatuses: OrderStatus[] = [
+      'pending',
+      'confirmed',
+      'preparing',
+      'outfordelivery',
+      'delivered'
+    ];
+    
+    if (validStatuses.includes(status as OrderStatus)) {
+      await updateOrderStatus(id, status as OrderStatus);
+    }
   };
 
   useEffect(() => {
@@ -91,10 +108,10 @@ const Orders = () => {
                   onValueChange={(newStatus) =>
                     handleStatusChange(order._id, newStatus)
                   }
-                  defaultValue={order.status}
+                  defaultValue={order.status.toLowerCase()} // ensure correct status format
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select Status" />
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>

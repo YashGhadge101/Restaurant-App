@@ -2,6 +2,7 @@ import express from "express";
 import { checkAuth, forgotPassword, login, logout, resetPassword, signup, updateProfile, verifyEmail } from "../Controller/user.controller";
 import { isAuthenticated } from "../middlewares/isAuthenticated";
 
+
 const router = express.Router();
 
 router.route("/check-auth").get(isAuthenticated, checkAuth);

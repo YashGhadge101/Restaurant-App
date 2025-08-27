@@ -9,7 +9,7 @@ export type FilterOptionsState = {
 };
 // agar applied filter k andr ye item exixt krta hia toh iska mtlb checked hai
 const filterOptions: FilterOptionsState[] = [
-  { id: "burger", label: "Burger" },
+  { id: "Classic Veg Burger", label: "Classic Veg Burger" },
   { id: "thali", label: "Thali" },
   { id: "biryani", label: "Biryani" },
   { id: "momos", label: "Momos" },

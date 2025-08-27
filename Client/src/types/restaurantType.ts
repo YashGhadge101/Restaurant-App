@@ -1,6 +1,7 @@
 import { Order, OrderStatus } from "./orderType";
 
 export interface MenuItem {
+  category: string;
   _id: string;
   name: string;
   price: number;

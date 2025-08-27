@@ -100,16 +100,26 @@ export const useUserStore = create<UserState>()(
             checkAuthentication: async () => {
                 try {
                     set({ isCheckingAuth: true });
-                    const { data } = await axios.get(`${API_END_POINT}/check-auth`);
+
+                    const token = localStorage.getItem("token");
+
+                    const { data } = await axios.get(`${API_END_POINT}/check-auth`, {
+                        headers: {
+                            Authorization: token ? `Bearer ${token}` : "",
+                        },
+                        withCredentials: true, // only if backend uses cookies
+                    });
+
                     if (data.success) {
                         set({ user: data.user, isAuthenticated: true });
                     }
-                } catch {
+                } catch (error) {
                     set({ isAuthenticated: false });
                 } finally {
                     set({ isCheckingAuth: false });
                 }
             },
+
 
             // ✅ Logout API
             logout: async () => {

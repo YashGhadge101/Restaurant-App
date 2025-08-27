@@ -165,20 +165,22 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
 };
 
 export const checkAuth = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-        const userId = req.id;
-        const user = await User.findById(userId).select("-password");
-        if (!user) {
-            res.status(404).json({
-                success: false,
-                message: "User not found"
-            });
-            return;
-        }
-        res.status(200).json({ success: true, user });
-    } catch (error) {
-        next(error);
+  try {
+    const userId = req.id; // ✅ set by isAuthenticated middleware
+    const user = await User.findById(userId).select("-password");
+
+    if (!user) {
+      res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+      return;
     }
+
+    res.status(200).json({ success: true, user });
+  } catch (error) {
+    next(error);
+  }
 };
 
 export const updateProfile = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
