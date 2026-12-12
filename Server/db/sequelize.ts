@@ -15,4 +15,8 @@ export const sequelize = new Sequelize(DB_NAME, DB_USER, DB_PASSWORD, {
   port: DB_PORT,
   dialect: "mysql",
   logging: false,
+  dialectOptions: {
+    // MySQL 8 default auth (caching_sha2_password) needs this on localhost.
+    allowPublicKeyRetrieval: true,
+  },
 });

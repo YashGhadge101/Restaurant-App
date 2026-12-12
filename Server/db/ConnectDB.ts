@@ -18,6 +18,8 @@ const connectDB = async (): Promise<void> => {
     port: DB_PORT,
     user: DB_USER,
     password: DB_PASSWORD,
+    // MySQL 8 default auth (caching_sha2_password) needs this on localhost.
+    allowPublicKeyRetrieval: true,
   });
   await connection.query(
     `CREATE DATABASE IF NOT EXISTS \`${DB_NAME.replace(/`/g, "")}\``
