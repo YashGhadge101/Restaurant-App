@@ -1,76 +1,69 @@
+import { DataTypes, Model } from "sequelize";
+import { sequelize } from "../db/sequelize";
 
-import mongoose, { Document, Model } from "mongoose";
-
-export interface IUser {
-    fullname:string;
-    email:string;
-    password:string;
-    contact:number;
-    address:string;
-    city:string;
-    country:string;
-    profilePicture:string;
-    admin:boolean;
-    lastLogin?: Date;
-    isVerified?: boolean;
-    resetPasswordToken?:string;
-    resetPasswordTokenExpiresAt?:Date;
-    verificationToken?:string;
-    verificationTokenExpiresAt?:Date
+export class User extends Model {
+  declare id: number;
+  declare fullname: string;
+  declare email: string;
+  declare password: string;
+  declare contact: string;
+  declare address: string;
+  declare city: string;
+  declare country: string;
+  declare profilePicture: string;
+  declare admin: boolean;
+  declare lastLogin: Date;
+  declare isVerified: boolean;
+  declare resetPasswordToken: string | null;
+  declare resetPasswordTokenExpiresAt: Date | null;
+  declare verificationToken: string | null;
+  declare verificationTokenExpiresAt: Date | null;
+  declare createdAt: Date;
+  declare updatedAt: Date;
 }
 
-export interface IUserDocument extends IUser, Document {
-    createdAt:Date;
-    updatedAt:Date;
-}
-
-const userSchema = new mongoose.Schema<IUserDocument>({
-    fullname: {
-        type: String,
-        required: true
-    },
-    email: {
-        type: String,
-        required: true
-    },
-    password: {
-        type: String,
-        required: true
-    },
-    contact: {
-        type: Number,
-        required: true
-    },
+User.init(
+  {
+    id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+    fullname: { type: DataTypes.STRING, allowNull: false },
+    email: { type: DataTypes.STRING, allowNull: false, unique: true },
+    password: { type: DataTypes.STRING, allowNull: false },
+    contact: { type: DataTypes.STRING, allowNull: false },
     address: {
-        type: String,
-        default: "Update your address"
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: "Update your address",
     },
-    city:{
-        type:String,
-        default:"Update your city"
+    city: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: "Update your city",
     },
-    country:{
-        type:String,
-        default:"Update your country"
+    country: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: "Update your country",
     },
-    profilePicture:{
-        type:String,
-        default:"",
+    profilePicture: {
+      type: DataTypes.TEXT,
+      allowNull: false,
+      defaultValue: "",
     },
-    admin:{type:Boolean, default:false},
-    // advanced authentication
-    lastLogin:{
-        type:Date,
-        default:Date.now
+    admin: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    lastLogin: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
     },
-    isVerified:{
-        type:Boolean,
-        default:false
+    isVerified: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
     },
-    resetPasswordToken:String,
-    resetPasswordTokenExpiresAt:Date,
-    verificationToken:String,
-    verificationTokenExpiresAt:Date,
-},{timestamps:true});
-
-export const User : Model<IUserDocument> = mongoose.model<IUserDocument>("User", userSchema);
+    resetPasswordToken: { type: DataTypes.STRING, allowNull: true },
+    resetPasswordTokenExpiresAt: { type: DataTypes.DATE, allowNull: true },
+    verificationToken: { type: DataTypes.STRING, allowNull: true },
+    verificationTokenExpiresAt: { type: DataTypes.DATE, allowNull: true },
+  },
+  { sequelize, tableName: "users", timestamps: true }
+);

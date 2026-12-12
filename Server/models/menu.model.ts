@@ -1,43 +1,30 @@
-import mongoose, { Document } from "mongoose";
+import { DataTypes, Model } from "sequelize";
+import { sequelize } from "../db/sequelize";
 
-export interface IMenu {
-    name: string;
-    description: string;
-    price: number;
-    image: string;
-    restaurantId: mongoose.Schema.Types.ObjectId; 
+export class Menu extends Model {
+  declare id: number;
+  declare name: string;
+  declare description: string;
+  declare price: number;
+  declare image: string;
+  declare restaurantId: number;
+  declare createdAt: Date;
+  declare updatedAt: Date;
 }
 
-export interface IMenuDocument extends IMenu, Document {
-    createdAt: Date;
-    updatedAt: Date;
-}
-
-const menuSchema = new mongoose.Schema<IMenuDocument>(
-    {
-        name: {
-            type: String,
-            required: true,
-        },
-        description: {
-            type: String,
-            required: true,
-        },
-        price: {
-            type: Number,
-            required: true,
-        },
-        image: {
-            type: String,
-            required: true,
-        },
-        restaurantId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "Restaurant", // Reference to Restaurant
-            required: true,
-        },
+Menu.init(
+  {
+    id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+    name: { type: DataTypes.STRING, allowNull: false },
+    description: { type: DataTypes.TEXT, allowNull: false },
+    price: { type: DataTypes.FLOAT, allowNull: false },
+    image: { type: DataTypes.TEXT, allowNull: false },
+    restaurantId: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      references: { model: "restaurants", key: "id" },
+      onDelete: "CASCADE",
     },
-    { timestamps: true }
+  },
+  { sequelize, tableName: "menus", timestamps: true }
 );
-
-export const Menu = mongoose.model<IMenuDocument>("Menu", menuSchema);

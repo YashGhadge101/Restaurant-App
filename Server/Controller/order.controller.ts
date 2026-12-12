@@ -1,7 +1,13 @@
 import { Request, Response } from "express";
-import { Restaurant } from "../models/restaurant.model";
-import { Order } from "../models/order.model";
 import Stripe from "stripe";
+import { Menu, Order, OrderItem, Restaurant, User } from "../models";
+
+const includeOrderRelations = [
+  { model: Restaurant, as: "restaurant" },
+  { model: User, as: "user" },
+  { model: OrderItem, as: "cartItems" },
+];
+import { parseId, serializeOrder } from "../Utils/serializers";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -24,142 +30,199 @@ type CheckoutSessionRequest = {
   }[];
 };
 
-const createLineItems = (checkoutSessionRequest: CheckoutSessionRequest, menuItems: any[]) => {
-  return checkoutSessionRequest.cartItems.map((item) => {
-    const menu = menuItems.find((m: any) => m._id.toString() === item.menuId);
-    const productData: any = {
-      name: menu?.name || "Item",
-    };
+const VALID_ORDER_STATUSES = [
+  "pending",
+  "confirmed",
+  "preparing",
+  "outfordelivery",
+  "delivered",
+] as const;
 
-    if (menu?.image) {
-      productData.images = [menu.image];
-    }
-
-    return {
-      price_data: {
-        currency: "inr",
-        product_data: productData,
-        unit_amount: menu?.price ? Math.round(Number(menu.price) * 100) : 0,
-      },
-      quantity: Number(item.quantity),
-    };
-  });
-};
-
-export const createCheckoutSession = async (req: Request, res: Response): Promise<void> => {
+export const createCheckoutSession = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  let createdOrderId: number | null = null;
   try {
     const checkoutSessionRequest: CheckoutSessionRequest = req.body;
+    const restaurantId = parseId(checkoutSessionRequest.restaurantId);
+    const userId = parseId(req.id);
 
-    const restaurant = await Restaurant.findById(checkoutSessionRequest.restaurantId).populate("menus");
-    if (!restaurant) {
-      res.status(404).json({ success: false, message: "Restaurant not found." });
+    const restaurant = restaurantId
+      ? await Restaurant.findByPk(restaurantId, {
+          include: [{ model: Menu, as: "menus" }],
+        })
+      : null;
+    if (!restaurant || !userId) {
+      res
+        .status(404)
+        .json({ success: false, message: "Restaurant not found." });
       return;
     }
 
-    const menuItems = restaurant.menus;
-    const lineItems = createLineItems(checkoutSessionRequest, menuItems);
+    const menuItems: Menu[] = (restaurant as any).menus || [];
+    const orderItems = checkoutSessionRequest.cartItems.map((item) => {
+      const menu = menuItems.find(
+        (menuItem) => String(menuItem.id) === String(item.menuId)
+      );
+      return {
+        menuId: menu?.id ?? parseId(item.menuId) ?? 0,
+        name: menu?.name || item.name || "Item",
+        image: menu?.image || item.image || "",
+        price: menu?.price ?? Number(item.price || 0),
+        quantity: Number(item.quantity),
+      };
+    });
 
-    const totalAmount = lineItems.reduce((acc, item) => {
-      return acc + (item.price_data.unit_amount || 0) * item.quantity;
-    }, 0);
+    const lineItems = orderItems.map((item) => {
+      const productData: any = { name: item.name };
+      if (item.image) productData.images = [item.image];
+      return {
+        price_data: {
+          currency: "inr",
+          product_data: productData,
+          unit_amount: Math.round(Number(item.price) * 100),
+        },
+        quantity: item.quantity,
+      };
+    });
 
-    const order: any = new Order({
-      restaurant: restaurant._id,
-      user: req.id,
-      deliveryDetails: checkoutSessionRequest.deliveryDetails,
-      cartItems: checkoutSessionRequest.cartItems,
+    const totalAmount = lineItems.reduce(
+      (acc, item) => acc + item.price_data.unit_amount * item.quantity,
+      0
+    );
+
+    const order = await Order.create({
+      restaurantId: restaurant.id,
+      userId,
+      deliveryEmail: checkoutSessionRequest.deliveryDetails.email || "",
+      deliveryName: checkoutSessionRequest.deliveryDetails.name || "",
+      deliveryAddress: checkoutSessionRequest.deliveryDetails.address || "",
+      deliveryCity: checkoutSessionRequest.deliveryDetails.city || "",
       totalAmount,
       status: "pending",
     });
+    await OrderItem.bulkCreate(
+      orderItems.map((item) => ({ ...item, orderId: order.id }))
+    );
+    createdOrderId = order.id;
 
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       shipping_address_collection: {
-        allowed_countries: ["GB", "US", "CA","IN"],
+        allowed_countries: ["GB", "US", "CA", "IN"],
       },
       line_items: lineItems,
       mode: "payment",
       success_url: `${process.env.FRONTEND_URL}/order/status`,
       cancel_url: `${process.env.FRONTEND_URL}/cart`,
       metadata: {
-        orderId: order._id.toString(),
+        orderId: String(order.id),
         images: JSON.stringify(
-          menuItems
-            .slice(0, 3)
-            .map((item: any) => item.image?.slice(0, 50))
+          menuItems.slice(0, 3).map((item) => item.image?.slice(0, 50))
         ),
       },
     });
 
     if (!session.url) {
-      res.status(400).json({ success: false, message: "Error while creating session" });
+      await order.destroy();
+      createdOrderId = null;
+      res
+        .status(400)
+        .json({ success: false, message: "Error while creating session" });
       return;
     }
 
-    await order.save();
     res.status(200).json({ session });
   } catch (error) {
+    if (createdOrderId) {
+      await Order.destroy({ where: { id: createdOrderId } }).catch(
+        () => undefined
+      );
+    }
     console.error("❌ Error creating checkout session:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 };
 
-export const getRestaurantOrder = async (req: Request, res: Response): Promise<void> => {
+export const getRestaurantOrder = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
   try {
-    const restaurant = await Restaurant.findOne({ user: req.id });
+    const userId = parseId(req.id);
+    const restaurant = userId
+      ? await Restaurant.findOne({ where: { userId } })
+      : null;
 
     if (!restaurant) {
-      res.status(404).json({ success: false, message: "Restaurant not found" });
+      res.status(404).json({
+        success: false,
+        message: "Restaurant not found",
+      });
       return;
     }
 
-    const orders = await Order.find({ restaurant: restaurant._id })
-      .populate("restaurant")
-      .populate("user");
+    const orders = await Order.findAll({
+      where: { restaurantId: restaurant.id },
+      include: includeOrderRelations,
+      order: [["createdAt", "DESC"]],
+    });
 
-    res.status(200).json({ success: true, orders });
+    res.status(200).json({
+      success: true,
+      orders: orders.map(serializeOrder),
+    });
   } catch (error) {
     console.error("❌ Error fetching restaurant orders:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 };
 
-export const getOrders = async (req: Request, res: Response): Promise<void> => {
+export const getOrders = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
   try {
-    const orders = await Order.find({ user: req.id })
-      .populate("restaurant")
-      .populate("user");
+    const userId = parseId(req.id);
+    const orders = userId
+      ? await Order.findAll({
+          where: { userId },
+          include: includeOrderRelations,
+          order: [["createdAt", "DESC"]],
+        })
+      : [];
 
-    res.status(200).json({ success: true, orders });
+    res.status(200).json({
+      success: true,
+      orders: orders.map(serializeOrder),
+    });
   } catch (error) {
     console.error("❌ Error fetching user orders:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 };
 
-export const updateOrderStatus = async (req: Request, res: Response): Promise<void> => {
+export const updateOrderStatus = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
   try {
-    const { orderId } = req.params;
-    const { status } = req.body;
+    const orderId = parseId(req.params.orderId);
+    const status = String(req.body.status || "").toLowerCase();
 
-    const validStatuses = [
-      "pending",
-      "confirmed",
-      "preparing",
-      "outfordelivery",
-      "delivered",
-    ];
-
-    if (!validStatuses.includes(status.toLowerCase())) {
+    if (
+      !VALID_ORDER_STATUSES.includes(
+        status as (typeof VALID_ORDER_STATUSES)[number]
+      )
+    ) {
       res.status(400).json({
         success: false,
         message: "Invalid order status",
       });
       return;
     }
-
-    const order = await Order.findById(orderId);
-    if (!order) {
+    if (!orderId) {
       res.status(404).json({
         success: false,
         message: "Order not found",
@@ -167,12 +230,25 @@ export const updateOrderStatus = async (req: Request, res: Response): Promise<vo
       return;
     }
 
-    order.status = status.toLowerCase();
-    await order.save();
+    const existingOrder = await Order.findByPk(orderId);
+    if (!existingOrder) {
+      res.status(404).json({
+        success: false,
+        message: "Order not found",
+      });
+      return;
+    }
+
+    await existingOrder.update({
+      status: status as (typeof VALID_ORDER_STATUSES)[number],
+    });
+    const order = await Order.findByPk(orderId, {
+      include: includeOrderRelations,
+    });
 
     res.status(200).json({
       success: true,
-      order,
+      order: serializeOrder(order),
       message: "Order status updated successfully",
     });
   } catch (error) {
@@ -181,7 +257,10 @@ export const updateOrderStatus = async (req: Request, res: Response): Promise<vo
   }
 };
 
-export const stripeWebhook = async (req: Request, res: Response): Promise<void> => {
+export const stripeWebhook = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
   const sig = req.headers["stripe-signature"]!;
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 
@@ -197,10 +276,13 @@ export const stripeWebhook = async (req: Request, res: Response): Promise<void> 
 
   if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
-    const orderId = session.metadata?.orderId;
+    const orderId = parseId(session.metadata?.orderId);
 
     if (orderId) {
-      await Order.findByIdAndUpdate(orderId, { status: "paid" });
+      await Order.update(
+        { status: "paid" },
+        { where: { id: orderId } }
+      );
       console.log("✅ Order marked as paid:", orderId);
     }
   }

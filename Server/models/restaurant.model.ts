@@ -1,49 +1,34 @@
-import mongoose, { Document } from "mongoose";
+import { DataTypes, Model } from "sequelize";
+import { sequelize } from "../db/sequelize";
 
-export interface IRestaurant {
-    user: mongoose.Schema.Types.ObjectId;
-    restaurantName:string;
-    city:string;
-    country:string;
-    deliveryTime:number;
-    cuisines: string[];
-    imageUrl:string;
-    menus:mongoose.Schema.Types.ObjectId[]
+export class Restaurant extends Model {
+  declare id: number;
+  declare userId: number;
+  declare restaurantName: string;
+  declare city: string;
+  declare country: string;
+  declare deliveryTime: number;
+  declare cuisines: string[];
+  declare imageUrl: string;
+  declare createdAt: Date;
+  declare updatedAt: Date;
 }
 
-export interface IRestaurantDocument extends IRestaurant, Document {
-    createdAt:Date;
-    updatedAt:Date;
-}
-
-const restaurantSchema = new mongoose.Schema<IRestaurantDocument>({
-    user:{
-        type:mongoose.Schema.Types.ObjectId,
-        ref:"User",
-        required:true
+Restaurant.init(
+  {
+    id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+    userId: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      references: { model: "users", key: "id" },
+      onDelete: "CASCADE",
     },
-    restaurantName:{
-        type:String,
-        required:true
-    },
-    city:{
-        type:String,
-        required:true
-    },
-    country:{
-        type:String,
-        required:true
-    },
-    deliveryTime:{
-        type:Number,
-        required:true
-    },
-    cuisines:[{type:String, required:true}],
-    menus:[{type:mongoose.Schema.Types.ObjectId, ref:'Menu'}],
-    imageUrl:{
-        type:String,
-        required:true
-    }
-},{timestamps:true});
-
-export const Restaurant = mongoose.model("Restaurant", restaurantSchema);
+    restaurantName: { type: DataTypes.STRING, allowNull: false },
+    city: { type: DataTypes.STRING, allowNull: false },
+    country: { type: DataTypes.STRING, allowNull: false },
+    deliveryTime: { type: DataTypes.INTEGER, allowNull: false },
+    cuisines: { type: DataTypes.JSON, allowNull: false, defaultValue: [] },
+    imageUrl: { type: DataTypes.TEXT, allowNull: false },
+  },
+  { sequelize, tableName: "restaurants", timestamps: true }
+);
