@@ -41,15 +41,18 @@ export const signup = async (
     });
 
     generateToken(res, user.id);
+    // Always show the code in the server terminal during local
+    // development, so signup never gets stuck waiting for an email.
+    if (process.env.NODE_ENV !== "production") {
+      console.log(
+        `📧 Verification code for ${email}: ${verificationToken}`
+      );
+    }
     try {
       await sendVerificationEmail(email, verificationToken);
     } catch (emailError) {
       // Signup should not fail just because the email could not be sent.
-      // The code is printed in the server terminal so it can still be used.
       console.error("❌ Verification email failed:", emailError);
-      console.log(
-        `📧 Verification code for ${email}: ${verificationToken}`
-      );
     }
     res.status(201).json({
       success: true,
