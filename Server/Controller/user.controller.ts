@@ -41,7 +41,16 @@ export const signup = async (
     });
 
     generateToken(res, user.id);
-    await sendVerificationEmail(email, verificationToken);
+    try {
+      await sendVerificationEmail(email, verificationToken);
+    } catch (emailError) {
+      // Signup should not fail just because the email could not be sent.
+      // The code is printed in the server terminal so it can still be used.
+      console.error("❌ Verification email failed:", emailError);
+      console.log(
+        `📧 Verification code for ${email}: ${verificationToken}`
+      );
+    }
     res.status(201).json({
       success: true,
       message: "Account created successfully",
@@ -105,7 +114,11 @@ export const verifyEmail = async (
       verificationToken: null,
       verificationTokenExpiresAt: null,
     });
-    await sendWelcomeEmail(user.email, user.fullname);
+    try {
+      await sendWelcomeEmail(user.email, user.fullname);
+    } catch (emailError) {
+      console.error("❌ Welcome email failed:", emailError);
+    }
     res.status(200).json({
       success: true,
       message: "Email verified successfully.",
@@ -142,7 +155,11 @@ export const resetPassword = async (
       resetPasswordToken: null,
       resetPasswordTokenExpiresAt: null,
     });
-    await sendResetSuccessEmail(user.email);
+    try {
+      await sendResetSuccessEmail(user.email);
+    } catch (emailError) {
+      console.error("❌ Reset success email failed:", emailError);
+    }
     res.status(200).json({
       success: true,
       message: "Password reset successfully.",
