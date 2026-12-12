@@ -1,31 +1,20 @@
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Input } from "./ui/input";
-import { Search } from "lucide-react";
+import { Clock3, Flame, Search } from "lucide-react";
 import { Button } from "./ui/button";
-import Pizza1 from "@/assets/hero_pizza.png";
-import Pizza2 from "../assets/360_F_574684775_Vw9D3VkXofqdoeWdPkI6ORTafqA6zhqg-removebg-preview.png";
-import Pizza3 from "../assets/peri-peri-paneer-pizza-036-removebg-preview.png";
 import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
+const Pizza3D = lazy(() => import("./Pizza3D"));
 
 const HeroSection = () => {
   const [searchText, setSearchText] = useState<string>("");
   const navigate = useNavigate();
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const images = [Pizza1, Pizza2, Pizza3];
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % images.length);
-    }, 3000); // Change image every 3 seconds
-
-    return () => clearInterval(interval);
-  }, [images.length]);
 
   return (
-    <section className="relative min-h-screen overflow-hidden flex items-center justify-center px-6 md:px-20 py-10 bg-gray-900">
-      {/* Decorative blurred shape */}
-      <div className="absolute top-[-100px] left-[-100px] w-[400px] h-[400px] bg-orange-100 rounded-full filter blur-3xl opacity-40 animate-pulse z-0" />
+    <section className="relative min-h-screen overflow-hidden flex items-center justify-center px-6 md:px-20 py-10 bg-[radial-gradient(circle_at_78%_42%,rgba(249,115,22,0.28),transparent_34%),linear-gradient(135deg,#111827_0%,#0b1120_58%,#1c1008_100%)]">
+      {/* Decorative blurred shapes */}
+      <div className="absolute top-[-100px] left-[-100px] w-[400px] h-[400px] bg-orange-100 rounded-full filter blur-3xl opacity-30 animate-pulse z-0" />
+      <div className="absolute right-[8%] top-[16%] h-72 w-72 rounded-full bg-orange-500/25 blur-3xl z-0" />
 
       <div className="z-10 max-w-7xl w-full flex flex-col md:flex-row items-center justify-between gap-20">
         {/* LEFT: Text + Search */}
@@ -108,33 +97,39 @@ const HeroSection = () => {
           </div>
         </motion.div>
 
-        {/* RIGHT: Hero Image - Updated for consistent sizing */}
+        {/* RIGHT: 3D Pizza */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.2 }}
-          className="w-full md:w-[50%] flex justify-center items-center h-[500px] relative"
+          initial={{ opacity: 0, scale: 0.92 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.9, delay: 0.2, ease: "easeOut" }}
+          className="relative h-[420px] w-full md:h-[560px] md:w-[50%]"
         >
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentImageIndex}
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              transition={{ duration: 0.6 }}
-              className="w-full h-full flex items-center justify-center"
-            >
-              <img
-                src={images[currentImageIndex]}
-                alt="Delicious Pizza"
-                className="h-[400px] w-auto object-contain drop-shadow-2xl"
-                style={{
-                  maxWidth: "100%",
-                  objectPosition: "center"
-                }}
-              />
-            </motion.div>
-          </AnimatePresence>
+          <div className="absolute inset-x-10 bottom-8 h-16 rounded-[50%] bg-orange-500/25 blur-2xl" />
+          <Suspense
+            fallback={
+              <div className="flex h-full items-center justify-center text-orange-300">
+                Loading 3D pizza...
+              </div>
+            }
+          >
+            <Pizza3D />
+          </Suspense>
+          <motion.div
+            animate={{ y: [0, -10, 0] }}
+            transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute left-2 top-10 flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white shadow-xl backdrop-blur-md md:left-6"
+          >
+            <Flame className="h-4 w-4 text-orange-400" />
+            Hot &amp; Fresh
+          </motion.div>
+          <motion.div
+            animate={{ y: [0, 10, 0] }}
+            transition={{ duration: 3.8, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute bottom-12 right-2 flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white shadow-xl backdrop-blur-md md:right-6"
+          >
+            <Clock3 className="h-4 w-4 text-orange-400" />
+            30 min delivery
+          </motion.div>
         </motion.div>
       </div>
     </section>
